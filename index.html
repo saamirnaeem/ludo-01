@@ -1,0 +1,1876 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gulberg Ludo – Shahi Lahore Edition 👑</title>
+    
+    <!-- Outfit & JetBrains Mono Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Tailwind Custom Configuration -->
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            gridTemplateColumns: {
+              '15': 'repeat(15, minmax(0, 1fr))',
+            },
+            gridTemplateRows: {
+              '15': 'repeat(15, minmax(0, 1fr))',
+            },
+            fontFamily: {
+              sans: ['Outfit', 'system-ui', 'sans-serif'],
+              mono: ['JetBrains Mono', 'monospace'],
+            }
+          }
+        }
+      }
+    </script>
+
+    <style>
+      /* Custom fine micro-scrollbar for logs console */
+      .scrollbar-thin::-webkit-scrollbar {
+        width: 6px;
+      }
+      .scrollbar-thin::-webkit-scrollbar-track {
+        background: rgba(15, 23, 42, 0.4);
+      }
+      .scrollbar-thin::-webkit-scrollbar-thumb {
+        background: rgba(245, 158, 11, 0.35);
+        border-radius: 9px;
+      }
+      .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+        background: rgba(245, 158, 11, 0.6);
+      }
+
+      /* 3D Dice Scene Styles */
+      .dice-scene {
+        width: 54px;
+        height: 54px;
+        perspective: 350px;
+      }
+      .cube {
+        width: 100%;
+        height: 100%;
+        position: relative;
+        transform-style: preserve-3d;
+        transition: transform 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+      }
+      .cube-face {
+        position: absolute;
+        width: 54px;
+        height: 54px;
+        border: 2px solid rgba(255, 255, 255, 0.15);
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.2), 0 4px 15px rgba(0, 0, 0, 0.45);
+      }
+      
+      /* face positions */
+      .face-1 { transform: rotateY(0deg) translateZ(27px); }
+      .face-2 { transform: rotateY(90deg) translateZ(27px); }
+      .face-3 { transform: rotateY(180deg) translateZ(27px); }
+      .face-4 { transform: rotateY(-90deg) translateZ(27px); }
+      .face-5 { transform: rotateX(90deg) translateZ(27px); }
+      .face-6 { transform: rotateX(-90deg) translateZ(27px); }
+
+      /* Dice Pip structures */
+      .pip-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        grid-template-rows: repeat(3, 1fr);
+        gap: 4px;
+        width: 100%;
+        height: 100%;
+        padding: 9px;
+        box-sizing: border-box;
+      }
+      .pip {
+        width: 7px;
+        height: 7px;
+        background-color: white;
+        border-radius: 50%;
+        justify-self: center;
+        align-self: center;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.4);
+      }
+      .yellow-face .pip {
+        background-color: #451a03; /* Deep dark amber for contrast on yellow face */
+      }
+
+      /* Custom animations setup */
+      @keyframes glowingPulse {
+        0%, 100% { box-shadow: 0 0 5px rgba(251, 191, 36, 0.3); }
+        50% { box-shadow: 0 0 20px rgba(251, 191, 36, 0.84); }
+      }
+      .playable-glow {
+        animation: glowingPulse 1.4s infinite alternate;
+      }
+
+      /* Custom ambient neon backgrounds */
+      .neon-glow-emerald {
+        box-shadow: 0 0 35px rgba(16, 185, 129, 0.15);
+      }
+      .neon-glow-rose {
+        box-shadow: 0 0 35px rgba(244, 63, 94, 0.15);
+      }
+    </style>
+  </head>
+  <body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col justify-between selection:bg-amber-400 selection:text-slate-950 overflow-x-hidden relative">
+    
+    <!-- Lahore Evening street side blur ambient lights -->
+    <div class="absolute top-0 left-0 w-96 h-96 bg-emerald-700/10 rounded-full blur-3xl pointer-events-none z-0"></div>
+    <div class="absolute bottom-0 right-0 w-96 h-96 bg-rose-700/10 rounded-full blur-3xl pointer-events-none z-0"></div>
+
+    <!-- MAIN APP BAR HEADER -->
+    <header class="border-b border-slate-800/80 bg-slate-900/75 backdrop-blur-md sticky top-0 z-40 px-4 py-3.5 select-none shrink-0">
+      <div class="max-w-7xl mx-auto flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="h-10 w-10 md:h-12 md:w-12 rounded-xl bg-gradient-to-tr from-amber-400 to-amber-600 flex items-center justify-center border-2 border-amber-200 shadow-lg shadow-amber-500/20 transform hover:rotate-12 transition-transform duration-300">
+            <svg class="h-6 w-6 text-amber-950" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-xl md:text-2xl font-black tracking-tight text-white flex items-center gap-1.5 md:gap-2.5">
+              GULBERG LUDO <span class="text-amber-400 text-[10px] md:text-xs px-2 py-0.5 bg-amber-500/20 border border-amber-500/35 rounded-full font-bold">SHAHI EDITION</span>
+            </h1>
+            <p class="text-[10px] md:text-xs text-zinc-400 font-mono tracking-wide uppercase">
+              👑 GULBERG ROYAL COURT • لارڈز آف گلبلا
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <!-- Fullscreen Toggle -->
+          <button
+            id="fullscreen-toggle-btn"
+            class="p-2 md:p-2.5 rounded-xl border border-slate-700 hover:bg-slate-800/80 transition-all text-slate-300 hover:text-white"
+            title="Toggle Fullscreen"
+          >
+            <svg id="fullscreen-enter-svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 1.5m11-1.5h-4m4 0v4m0-4l-5 5M4 16v4m0 0h4m-4 0l5-5M20 20l-5-5M20 20v-4h-4" />
+              <rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" stroke-width="2" style="opacity: 0.15;" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 4H5a1 1 0 00-1 1v4M15 4h4a1 1 0 011 1v4M9 20H5a1 1 0 01-1-1v-4M15 20h4a1 1 0 001-1v-4" />
+            </svg>
+            <svg id="fullscreen-exit-svg" class="h-5 w-5 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5" />
+            </svg>
+          </button>
+
+          <!-- Audio Toggle -->
+          <button
+            id="audio-toggle-btn"
+            class="p-2 md:p-2.5 rounded-xl border border-slate-700 hover:bg-slate-800/80 transition-all text-slate-300 hover:text-white"
+            title="Mute/Unmute Sounds"
+          >
+            <svg id="sound-on-svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+            </svg>
+            <svg id="sound-off-svg" class="h-5 w-5 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+            </svg>
+          </button>
+
+          <!-- Reset Match -->
+          <button
+            id="action-reset-match"
+            class="p-2 md:p-2.5 rounded-xl border border-rose-500/30 text-rose-400 hover:bg-rose-500/10 transition-all flex items-center gap-1.5 md:gap-2 text-xs md:text-sm font-bold hidden"
+          >
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 8H17" />
+            </svg>
+            <span>Naya Khel</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN PANEL WRAPPER -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 flex items-center justify-center z-10 relative">
+      
+      <!-- STAGE 1: SETUP PANEL CARD -->
+      <section id="setup-panel" class="bg-slate-900 border border-slate-800 p-5 md:p-8 rounded-3xl w-full max-w-2xl shadow-2xl relative overflow-hidden my-6 border-t-4 border-t-amber-400 select-none">
+        <!-- Glowing gradient ring -->
+        <div class="absolute -top-12 -right-12 h-44 w-44 bg-amber-400/5 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="text-center mb-6 md:mb-8">
+          <span class="text-[10px] md:text-xs uppercase tracking-widest text-amber-400 font-bold bg-amber-500/10 px-3.5 py-1.5 rounded-full border border-amber-500/20 inline-flex items-center gap-1.5 mb-2 shadow-sm">
+            ⚡️ PREMIUM LAHORE BOARD GAME
+          </span>
+          <h2 class="text-3xl md:text-5xl font-black tracking-tight text-white uppercase bg-gradient-to-r from-zinc-100 via-amber-300 to-amber-500 bg-clip-text text-transparent">
+            GULBERG LUDO
+          </h2>
+          <p class="text-xs md:text-sm text-zinc-400 mt-2 max-w-md mx-auto">
+            Doston ya shatir computer bots ke khilaf khelain. Shandaar Urdu/Hindi commentary aur classic/quick local maps options active!
+          </p>
+        </div>
+
+        <!-- Mode Selectors -->
+        <div class="grid grid-cols-2 gap-4 mb-6 md:mb-8">
+          <button id="mode-quick-btn" class="p-4 rounded-2xl border transition-all text-left relative cursor-pointer border-amber-400 bg-amber-500/5 text-white shadow-xl">
+            <span id="badge-quick" class="absolute top-3 right-3 h-2 w-2 rounded-full bg-amber-400 animate-pulse"></span>
+            <h3 class="font-black text-sm md:text-base flex items-center gap-2">
+              🚀 QUICK MATCH
+            </h3>
+            <p class="text-[10px] md:text-xs text-zinc-400 mt-1">
+              Sarf 1 token ghar pohnchane par player jeet jaye ga. Fast gameplay!
+            </p>
+          </button>
+
+          <button id="mode-classic-btn" class="p-4 rounded-2xl border transition-all text-left relative cursor-pointer border-slate-800 bg-slate-900/50 hover:bg-slate-800/40 text-slate-300">
+            <span id="badge-classic" class="absolute top-3 right-3 h-2 w-2 rounded-full bg-amber-400 hidden"></span>
+            <h3 class="font-black text-sm md:text-base flex items-center gap-2">
+              🏆 CLASSIC LUDO
+            </h3>
+            <p class="text-[10px] md:text-xs text-zinc-400 mt-1">
+              Poore 4 chips ko mehfooz treen tariqa-kar se center pohnchana hoga.
+            </p>
+          </button>
+        </div>
+
+        <!-- Players Lineup Configuring Slot Boxes -->
+        <div class="space-y-3.5 mb-6 md:mb-8">
+          <span class="text-xs font-bold text-zinc-400 uppercase tracking-widest pl-1">
+            Khiladiyon ki Tafseel:
+          </span>
+
+          <!-- Green Player -->
+          <div class="p-3 rounded-2xl bg-slate-950/40 border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-3 hover:border-slate-700/60 transition-colors">
+            <div class="flex items-center gap-3">
+              <div class="h-8 w-8 md:h-10 md:w-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-emerald-700 border border-white/20 shadow-md flex items-center justify-center text-white text-base font-black">
+                G
+              </div>
+              <div class="flex-1">
+                <input id="setup-name-green" value="Sabz Builder" placeholder="Green Player Name" class="bg-transparent border-b border-dashed border-slate-700 py-1 font-bold text-sm text-white focus:outline-none focus:border-white transition-colors capitalize">
+              </div>
+            </div>
+            <div class="flex items-center gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800 self-end md:self-auto">
+              <button onclick="setPlayerType('green', 'human')" id="btn-green-human" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-amber-400 text-slate-950 transition-all shadow-md">Player</button>
+              <button onclick="setPlayerType('green', 'computer')" id="btn-green-computer" class="px-3 py-1 rounded-lg text-[11px] font-bold text-zinc-400 hover:text-white transition-all">Bot</button>
+              <button onclick="setPlayerType('green', 'none')" id="btn-green-none" class="px-3 py-1 rounded-lg text-[11px] font-bold text-zinc-400 hover:text-rose-400 transition-all">Off</button>
+            </div>
+          </div>
+
+          <!-- Red Player -->
+          <div class="p-3 rounded-2xl bg-slate-950/40 border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-3 hover:border-slate-700/60 transition-colors">
+            <div class="flex items-center gap-3">
+              <div class="h-8 w-8 md:h-10 md:w-10 rounded-xl bg-gradient-to-tr from-rose-500 to-rose-700 border border-white/20 shadow-md flex items-center justify-center text-white text-base font-black">
+                R
+              </div>
+              <div class="flex-1">
+                <input id="setup-name-red" value="Surkh Bot" placeholder="Red Player Name" class="bg-transparent border-b border-dashed border-slate-700 py-1 font-bold text-sm text-white focus:outline-none focus:border-white transition-colors capitalize">
+              </div>
+            </div>
+            <div class="flex items-center gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800 self-end md:self-auto">
+              <button onclick="setPlayerType('red', 'human')" id="btn-red-human" class="px-3 py-1 rounded-lg text-[11px] font-bold text-zinc-400 hover:text-white transition-all">Player</button>
+              <button onclick="setPlayerType('red', 'computer')" id="btn-red-computer" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-amber-400 text-slate-950 transition-all shadow-md">Bot</button>
+              <button onclick="setPlayerType('red', 'none')" id="btn-red-none" class="px-3 py-1 rounded-lg text-[11px] font-bold text-zinc-400 hover:text-rose-400 transition-all">Off</button>
+            </div>
+          </div>
+
+          <!-- Blue Player -->
+          <div class="p-3 rounded-2xl bg-slate-950/40 border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-3 hover:border-slate-700/60 transition-colors">
+            <div class="flex items-center gap-3">
+              <div class="h-8 w-8 md:h-10 md:w-10 rounded-xl bg-gradient-to-tr from-sky-500 to-sky-700 border border-white/20 shadow-md flex items-center justify-center text-white text-base font-black">
+                B
+              </div>
+              <div class="flex-1">
+                <input id="setup-name-blue" value="Neela Bot" placeholder="Blue Player Name" class="bg-transparent border-b border-dashed border-slate-700 py-1 font-bold text-sm text-white focus:outline-none focus:border-white transition-colors capitalize">
+              </div>
+            </div>
+            <div class="flex items-center gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800 self-end md:self-auto">
+              <button onclick="setPlayerType('blue', 'human')" id="btn-blue-human" class="px-3 py-1 rounded-lg text-[11px] font-bold text-zinc-400 hover:text-white transition-all">Player</button>
+              <button onclick="setPlayerType('blue', 'computer')" id="btn-blue-computer" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-amber-400 text-slate-950 transition-all shadow-md">Bot</button>
+              <button onclick="setPlayerType('blue', 'none')" id="btn-blue-none" class="px-3 py-1 rounded-lg text-[11px] font-bold text-zinc-400 hover:text-rose-400 transition-all">Off</button>
+            </div>
+          </div>
+
+          <!-- Yellow Player -->
+          <div class="p-3 rounded-2xl bg-slate-950/40 border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-3 hover:border-slate-700/60 transition-colors">
+            <div class="flex items-center gap-3">
+              <div class="h-8 w-8 md:h-10 md:w-10 rounded-xl bg-gradient-to-tr from-amber-400 to-amber-600 border border-white/20 shadow-md flex items-center justify-center text-amber-950 text-base font-black">
+                Y
+              </div>
+              <div class="flex-1">
+                <input id="setup-name-yellow" value="Peela Bot" placeholder="Yellow Player Name" class="bg-transparent border-b border-dashed border-slate-700 py-1 font-bold text-sm text-white focus:outline-none focus:border-white transition-colors capitalize opacity-40" disabled>
+              </div>
+            </div>
+            <div class="flex items-center gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800 self-end md:self-auto">
+              <button onclick="setPlayerType('yellow', 'human')" id="btn-yellow-human" class="px-3 py-1 rounded-lg text-[11px] font-bold text-zinc-400 hover:text-white transition-all">Player</button>
+              <button onclick="setPlayerType('yellow', 'computer')" id="btn-yellow-computer" class="px-3 py-1 rounded-lg text-[11px] font-bold text-zinc-400 hover:text-sky-400 transition-all">Bot</button>
+              <button onclick="setPlayerType('yellow', 'none')" id="btn-yellow-none" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-amber-400 text-slate-950 transition-all shadow-md">Off</button>
+            </div>
+          </div>
+        </div>
+
+        <button
+          id="btn-start-game"
+          class="w-full py-4.5 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-600 hover:from-amber-300 hover:to-amber-500 text-slate-950 font-black text-lg tracking-wider uppercase shadow-xl hover:shadow-amber-500/10 transition-all flex items-center justify-center gap-2 cursor-pointer border-b-4 border-amber-700 active:transform active:translate-y-0.5"
+        >
+          <svg class="h-5 w-5 fill-current" viewBox="0 0 24 24">
+            <path d="M8 5v14l11-7z"/>
+          </svg>
+          Let's Play • آغاز گیم
+        </button>
+      </section>
+
+      <!-- STAGE 2: LIVE FIELD WORKSPACE -->
+      <section id="game-workspace" class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 w-full max-w-7xl items-center lg:items-start hidden">
+        
+        <!-- Left Side: Core 15x15 Ludo Grid -->
+        <div class="lg:col-span-8 flex flex-col items-center justify-center relative">
+          <div class="w-full max-w-[490px] md:max-w-[560px] lg:max-w-[640px] xl:max-w-[710px] 2xl:max-w-[760px] aspect-square border-4 md:border-6 border-zinc-900 rounded-[24px] md:rounded-[32px] shadow-2xl relative bg-[#0B0F19] p-0.5 select-none overflow-hidden">
+            
+            <div id="board-grid" class="w-full h-full grid grid-cols-15 grid-rows-15">
+              <!-- Grid cells dynamically generated here by JS -->
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Right Side: Controller panel & Live Urdu commentaries console -->
+        <div class="lg:col-span-4 flex flex-col gap-4 self-stretch select-none">
+          
+          <!-- Turn card status -->
+          <div class="bg-slate-950/40 border border-slate-800 p-3 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-3.5 relative overflow-hidden backdrop-blur-md">
+            <div class="absolute top-0 left-0 h-40 w-40 bg-white/5 pointer-events-none rounded-full blur-3xl"></div>
+
+            <div class="flex items-center gap-2.5">
+              <div id="active-player-token-badge" class="h-11 w-11 rounded-xl bg-gradient-to-tr from-emerald-500 to-emerald-700 border-2 border-white/20 flex flex-col items-center justify-center text-white font-black text-base shadow-lg">
+                G
+              </div>
+              <div>
+                <span class="text-[9px] uppercase font-bold tracking-widest text-zinc-400 block">
+                  Baari (Active Turn)
+                </span>
+                <h3 id="active-player-name" class="text-lg font-bold uppercase tracking-wide text-white capitalize">
+                  Sabz Builder
+                </h3>
+                <p class="text-xs text-zinc-400 mt-1 flex items-center gap-1.5 capitalize">
+                  <span id="active-player-type-label" class="flex items-center gap-1">
+                    🟢 Human Player
+                  </span>
+                  <span id="active-player-kill-badge" class="text-[9px] px-1.5 py-0.5 rounded font-extrabold uppercase bg-rose-500/15 text-rose-400 border border-rose-500/30 font-mono tracking-wider animate-pulse">
+                    🩸 No Kill
+                  </span>
+                  <span id="triple-sixes-badge" class="text-amber-400 font-bold ml-1.5 hidden items-center bg-amber-400/10 px-2 py-0.5 rounded border border-amber-400/25 text-[10px] uppercase">
+                     🔥 6!
+                  </span>
+                </p>
+              </div>
+            </div>
+
+            <!-- Interactive Dice Engine -->
+            <div class="flex border-t sm:border-t-0 sm:border-l border-slate-800/80 pt-3 sm:pt-0 sm:pl-4 self-stretch justify-center items-center">
+              <div class="flex flex-col items-center justify-center p-1">
+                
+                <button
+                  id="dice-interactive-trigger"
+                  class="relative cursor-pointer transition-all duration-300 focus:outline-none"
+                  onclick="userTriggerRoll()"
+                >
+                  <!-- Glow pulse ring -->
+                  <span id="dice-glow-ring" class="absolute -inset-1.5 rounded-xl bg-emerald-500/20 opacity-75 blur-md animate-pulse"></span>
+
+                  <!-- 3D Cube Scene -->
+                  <div class="dice-scene">
+                    <div id="dice-cube" class="cube">
+                      
+                      <!-- Face 1 -->
+                      <div class="cube-face face-1 bg-gradient-to-br from-emerald-500 to-emerald-700">
+                        <div class="pip-grid">
+                          <div></div><div></div><div></div>
+                          <div></div><div class="pip"></div><div></div>
+                          <div></div><div></div><div></div>
+                        </div>
+                      </div>
+
+                      <!-- Face 2 -->
+                      <div class="cube-face face-2 bg-gradient-to-br from-emerald-500 to-emerald-700">
+                        <div class="pip-grid">
+                          <div class="pip"></div><div></div><div></div>
+                          <div></div><div></div><div></div>
+                          <div></div><div></div><div class="pip"></div>
+                        </div>
+                      </div>
+
+                      <!-- Face 3 -->
+                      <div class="cube-face face-3 bg-gradient-to-br from-emerald-500 to-emerald-700">
+                        <div class="pip-grid">
+                          <div class="pip"></div><div></div><div></div>
+                          <div></div><div class="pip"></div><div></div>
+                          <div></div><div></div><div class="pip"></div>
+                        </div>
+                      </div>
+
+                      <!-- Face 4 -->
+                      <div class="cube-face face-4 bg-gradient-to-br from-emerald-500 to-emerald-700">
+                        <div class="pip-grid">
+                          <div class="pip"></div><div></div><div class="pip"></div>
+                          <div></div><div></div><div></div>
+                          <div class="pip"></div><div></div><div class="pip"></div>
+                        </div>
+                      </div>
+
+                      <!-- Face 5 -->
+                      <div class="cube-face face-5 bg-gradient-to-br from-emerald-500 to-emerald-700">
+                        <div class="pip-grid">
+                          <div class="pip"></div><div></div><div class="pip"></div>
+                          <div></div><div class="pip"></div><div></div>
+                          <div class="pip"></div><div></div><div class="pip"></div>
+                        </div>
+                      </div>
+
+                      <!-- Face 6 -->
+                      <div class="cube-face face-6 bg-gradient-to-br from-emerald-500 to-emerald-700">
+                        <div class="pip-grid">
+                          <div class="pip"></div><div></div><div class="pip"></div>
+                          <div class="pip"></div><div></div><div class="pip"></div>
+                          <div class="pip"></div><div></div><div class="pip"></div>
+                        </div>
+                      </div>
+
+                    </div>
+                  </div>
+                </button>
+
+                <!-- Small click to roll instruction -->
+                <span id="roll-instruction-label" class="mt-1.5 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-emerald-50/10 text-emerald-400 border border-emerald-500/20 shadow-sm">
+                  🎯 Click to Roll
+                </span>
+
+              </div>
+            </div>
+          </div>
+
+          <!-- Live Pakistan commentary logs window -->
+          <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-3 flex-1 min-h-[150px] max-h-[210px] flex flex-col relative overflow-hidden backdrop-blur-md">
+            <div class="flex items-center justify-between border-b border-slate-800/85 pb-2 mb-2 select-none">
+              <span class="text-[9px] font-bold uppercase tracking-widest text-amber-400 flex items-center gap-1.5 font-mono">
+                <span class="h-2 w-2 rounded-full bg-amber-400 animate-pulse"></span>
+                GULBERG LIVE commentaries • تبصرہ
+              </span>
+              <span id="commentary-mode-tag" class="text-[8px] font-mono text-zinc-400 uppercase bg-slate-800/60 px-2 py-0.5 rounded">
+                Quick Match Mode
+              </span>
+            </div>
+
+            <!-- Terminal scroll rows -->
+            <div id="commentary-logs-terminal" class="flex-1 overflow-y-auto space-y-2 pr-1 scrollbar-thin text-xs">
+              <!-- Commentary rows dynamic append -->
+            </div>
+          </div>
+
+          <!-- Speed slider toggler -->
+          <div class="bg-slate-950/45 border border-slate-800 px-3 py-2 rounded-xl flex items-center justify-between text-[11px] font-mono text-zinc-400 select-none">
+            <span class="flex items-center gap-1.5">
+              ⚡️ GAME VELOCITY (AURA SPEED)
+            </span>
+            <div class="flex items-center gap-2">
+              <button onclick="changeVelocity(40)" id="btn-velocity-fast" class="px-2.5 py-1 text-[9px] rounded cursor-pointer bg-slate-800 transition-all font-bold">Fast Speed</button>
+              <button onclick="changeVelocity(115)" id="btn-velocity-normal" class="px-2.5 py-1 text-[9px] rounded cursor-pointer bg-amber-400 text-slate-950 transition-all font-bold">Normal</button>
+            </div>
+          </div>
+
+        </div>
+
+      </section>
+
+    </main>
+
+    <!-- STAGE 3: TRIUMPHANT VICTORY SCREEN OVERLAY -->
+    <section id="winner-champion-overlay" class="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4 select-none hidden">
+      <div class="bg-zinc-900 border border-zinc-800 rounded-[32px] p-6 md:p-10 w-full max-w-lg text-center shadow-3xl relative overflow-hidden border-t-4 border-t-amber-400">
+        
+        <div class="absolute -top-10 -left-10 h-40 w-41 bg-amber-400/5 rounded-full blur-2xl pointer-events-none"></div>
+
+        <div class="flex justify-center mb-4">
+          <div class="h-20 w-20 rounded-full bg-gradient-to-b from-amber-300 via-yellow-400 to-amber-600 border-4 border-amber-100 flex items-center justify-center shadow-2xl">
+            <svg class="h-10 w-10 text-amber-950 animate-bounce" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+            </svg>
+          </div>
+        </div>
+
+        <span class="text-[10px] uppercase tracking-widest text-amber-400 font-bold bg-amber-500/10 px-3 py-1 rounded-full border border-amber-500/15">
+          GUJRANWALA - LAHORE CLAN CHAMPIONS
+        </span>
+        
+        <h2 class="text-3xl md:text-5xl font-black mt-3 uppercase text-white tracking-wide">
+          MUBARAK HO!
+        </h2>
+        
+        <p class="text-xs md:text-sm text-zinc-400 mt-2 px-4">
+          Gulberg Stadium ke is mureed-e-maidaan me <span id="overlay-champion-color-urdu" class="font-black text-white">SABZ</span> Group ne tareekh saaz khel pesh karte hue Fatah haasil kar li he!
+        </p>
+
+        <!-- Podium statistics -->
+        <div class="my-6 md:my-7 bg-zinc-950/60 p-4 rounded-2xl border border-zinc-800 text-left space-y-3">
+          <span class="text-xs font-bold text-zinc-400 uppercase tracking-widest block border-b border-zinc-800/80 pb-2">
+            Final Match Standings:
+          </span>
+          <div id="standings-board" class="space-y-2">
+            <!-- Dynamic standings insert -->
+          </div>
+        </div>
+
+        <!-- Reload game trigger -->
+        <button
+          onclick="restartEntireMatch()"
+          class="w-full py-4 rounded-xl bg-gradient-to-r from-amber-400 to-amber-600 hover:from-amber-300 hover:to-amber-500 text-slate-950 font-black tracking-wider uppercase shadow-xl transition-all flex items-center justify-center gap-2 cursor-pointer border-b-4 border-amber-700"
+        >
+          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 8H17" />
+          </svg>
+          Naya Match Shuru Karein
+        </button>
+
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="border-t border-slate-900/60 bg-slate-950 py-3 text-center text-[10px] md:text-xs text-zinc-600 font-mono tracking-wider select-none shrink-0">
+      CREATED BY GULBERG LAHORE TEAM • ALL RIGHTS RESERVED © 2026
+    </footer>
+
+    <!-- INTERTACTIVE LUDO ENGINE IMPLEMENTATION -->
+    <script>
+      // 1. SOUND GENERATOR CLASS (WEB AUDIO API RETRO SYNTHESIZER)
+      class AudioSynth {
+        constructor() {
+          this.ctx = null;
+          this.isMuted = false;
+        }
+
+        init() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+        }
+
+        setMuted(muted) {
+          this.isMuted = muted;
+          document.getElementById('sound-on-svg').classList.toggle('hidden', muted);
+          document.getElementById('sound-off-svg').classList.toggle('hidden', !muted);
+        }
+
+        playToggle() {
+          this.init();
+          if (this.isMuted || !this.ctx) return;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.connect(gain); gain.connect(this.ctx.destination);
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(450, this.ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(900, this.ctx.currentTime + 0.08);
+          gain.gain.setValueAtTime(0.08, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.08);
+          osc.start(); osc.stop(this.ctx.currentTime + 0.08);
+        }
+
+        playRoll() {
+          this.init();
+          if (this.isMuted || !this.ctx) return;
+          for (let i = 0; i < 6; i++) {
+            const t = this.ctx.currentTime + (i * 0.07);
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.connect(gain); gain.connect(this.ctx.destination);
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(120 + Math.random() * 190, t);
+            gain.gain.setValueAtTime(0.02, t);
+            gain.gain.linearRampToValueAtTime(0, t + 0.05);
+            osc.start(t); osc.stop(t + 0.05);
+          }
+        }
+
+        playResult() {
+          this.init();
+          if (this.isMuted || !this.ctx) return;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.connect(gain); gain.connect(this.ctx.destination);
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(440, this.ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(880, this.ctx.currentTime + 0.15);
+          gain.gain.setValueAtTime(0.08, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.15);
+          osc.start(); osc.stop(this.ctx.currentTime + 0.15);
+        }
+
+        playUnlock() {
+          this.init();
+          if (this.isMuted || !this.ctx) return;
+          const notes = [261.63, 329.63, 392.00, 523.25]; // C E G C chords
+          notes.forEach((freq, idx) => {
+            const relativeTime = this.ctx.currentTime + (idx * 0.06);
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.connect(gain); gain.connect(this.ctx.destination);
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, relativeTime);
+            gain.gain.setValueAtTime(0.06, relativeTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, relativeTime + 0.18);
+            osc.start(relativeTime); osc.stop(relativeTime + 0.18);
+          });
+        }
+
+        playMove() {
+          this.init();
+          if (this.isMuted || !this.ctx) return;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.connect(gain); gain.connect(this.ctx.destination);
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(280, this.ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(550, this.ctx.currentTime + 0.11);
+          gain.gain.setValueAtTime(0.1, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.11);
+          osc.start(); osc.stop(this.ctx.currentTime + 0.11);
+        }
+
+        playCapture() {
+          this.init();
+          if (this.isMuted || !this.ctx) return;
+          // Heavy laser sweep downwards
+          const osc = this.ctx.createOscillator();
+          const osc2 = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.connect(gain); osc2.connect(gain); gain.connect(this.ctx.destination);
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(1000, this.ctx.currentTime);
+          osc.frequency.linearRampToValueAtTime(60, this.ctx.currentTime + 0.45);
+          osc2.type = 'square';
+          osc2.frequency.setValueAtTime(950, this.ctx.currentTime);
+          osc2.frequency.linearRampToValueAtTime(50, this.ctx.currentTime + 0.45);
+          gain.gain.setValueAtTime(0.12, this.ctx.currentTime);
+          gain.gain.linearRampToValueAtTime(0.001, this.ctx.currentTime + 0.45);
+          osc.start(); osc.stop(this.ctx.currentTime + 0.45);
+          osc2.start(); osc2.stop(this.ctx.currentTime + 0.45);
+        }
+
+        playVictory() {
+          this.init();
+          if (this.isMuted || !this.ctx) return;
+          const chords = [
+            { t: 0, notes: [261.63, 329.63, 392.00] },
+            { t: 0.2, notes: [293.66, 349.23, 440.00] },
+            { t: 0.4, notes: [349.23, 440.00, 523.25] },
+            { t: 0.6, notes: [523.25, 659.25, 783.99] }
+          ];
+          chords.forEach(chord => {
+            chord.notes.forEach(note => {
+              const start = this.ctx.currentTime + chord.t;
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.connect(gain); gain.connect(this.ctx.destination);
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(note, start);
+              gain.gain.setValueAtTime(0.06, start);
+              gain.gain.exponentialRampToValueAtTime(0.001, start + 0.35);
+              osc.start(start); osc.stop(start + 0.35);
+            });
+          });
+        }
+      }
+
+      const synth = new AudioSynth();
+      document.getElementById('audio-toggle-btn').addEventListener('click', () => {
+        synth.setMuted(!synth.isMuted);
+        synth.playToggle();
+      });
+
+      // 2. COORDINATE MAPS & CONFIGURATIONS
+      const TRACK_COORDINATES = [
+        { r: 6, c: 1 }, { r: 6, c: 2 }, { r: 6, c: 3 }, { r: 6, c: 4 }, { r: 6, c: 5 }, // Left arm upper line
+        { r: 5, c: 6 }, { r: 4, c: 6 }, { r: 3, c: 6 }, { r: 2, c: 6 }, { r: 1, c: 6 }, { r: 0, c: 6 }, // Top arm left line
+        { r: 0, c: 7 }, // Top cross tile
+        { r: 0, c: 8 }, // Top arm right line start
+        { r: 1, c: 8 }, { r: 2, c: 8 }, { r: 3, c: 8 }, { r: 4, c: 8 }, { r: 5, c: 8 }, // Top arm right line
+        { r: 6, c: 9 }, { r: 6, c: 10 }, { r: 6, c: 11 }, { r: 6, c: 12 }, { r: 6, c: 13 }, { r: 6, c: 14 }, // Right arm upper line
+        { r: 7, c: 14 }, // Right cross tile
+        { r: 8, c: 14 }, // Right arm lower line start
+        { r: 8, c: 13 }, { r: 8, c: 12 }, { r: 8, c: 11 }, { r: 8, c: 10 }, { r: 8, c: 9 }, // Right arm lower line
+        { r: 9, c: 8 }, { r: 10, c: 8 }, { r: 11, c: 8 }, { r: 12, c: 8 }, { r: 13, c: 8 }, { r: 14, c: 8 }, // Bottom arm right line
+        { r: 14, c: 7 }, // Bottom cross tile
+        { r: 14, c: 6 }, // Bottom arm left line start
+        { r: 13, c: 6 }, { r: 12, c: 6 }, { r: 11, c: 6 }, { r: 10, c: 6 }, { r: 9, c: 6 }, // Bottom arm left line
+        { r: 8, c: 5 }, { r: 8, c: 4 }, { r: 8, c: 3 }, { r: 8, c: 2 }, { r: 8, c: 1 }, { r: 8, c: 0 }, // Left arm lower line
+        { r: 7, c: 0 }, // Left cross tile
+        { r: 6, c: 0 }  // Left arm upper line start
+      ];
+
+      const START_INDICES = { green: 0, red: 13, yellow: 26, blue: 39 };
+      const SAFE_SPOT_COORDS = [
+        { r: 6, c: 1 }, { r: 2, c: 6 }, { r: 1, c: 8 }, { r: 6, c: 12 },
+        { r: 8, c: 13 }, { r: 12, c: 8 }, { r: 13, c: 6 }, { r: 8, c: 2 }
+      ];
+
+      const HOME_PATHS = {
+        green: [ { r: 7, c: 1 }, { r: 7, c: 2 }, { r: 7, c: 3 }, { r: 7, c: 4 }, { r: 7, c: 5 } ],
+        red: [ { r: 1, c: 7 }, { r: 2, c: 7 }, { r: 3, c: 7 }, { r: 4, c: 7 }, { r: 5, c: 7 } ],
+        yellow: [ { r: 7, c: 13 }, { r: 7, c: 12 }, { r: 7, c: 11 }, { r: 7, c: 10 }, { r: 7, c: 9 } ],
+        blue: [ { r: 13, c: 7 }, { r: 12, c: 7 }, { r: 11, c: 7 }, { r: 10, c: 7 }, { r: 9, c: 7 } ]
+      };
+
+      const HOME_CENTERS = {
+        green: { r: 7, c: 6 },
+        red: { r: 6, c: 7 },
+        yellow: { r: 7, c: 8 },
+        blue: { r: 8, c: 7 }
+      };
+
+      const COLOR_STYLE_CONFIGS = {
+        green: {
+          bg: 'bg-emerald-600',
+          gradientStr: 'from-emerald-500 to-emerald-700',
+          hex: '#10b981',
+          shadowColor: 'rgba(16, 185, 129, 0.5)',
+          urdu: 'سبز'
+        },
+        red: {
+          bg: 'bg-rose-600',
+          gradientStr: 'from-rose-500 to-rose-700',
+          hex: '#f43f5e',
+          shadowColor: 'rgba(244, 63, 94, 0.5)',
+          urdu: 'سرخ'
+        },
+        blue: {
+          bg: 'bg-sky-600',
+          gradientStr: 'from-sky-500 to-sky-700',
+          hex: '#0ea5e9',
+          shadowColor: 'rgba(14, 165, 233, 0.5)',
+          urdu: 'نیلا'
+        },
+        yellow: {
+          bg: 'bg-amber-400',
+          gradientStr: 'from-amber-400 to-amber-600',
+          hex: '#fbbf24',
+          shadowColor: 'rgba(251, 191, 36, 0.5)',
+          urdu: 'پیلا'
+        }
+      };
+
+      function calculateNodeCoordinates(color, position) {
+        if (position === -1) return { r: -1, c: -1 };
+        if (position < 51) {
+          const startIndex = START_INDICES[color];
+          const calculatedIndex = (startIndex + position) % 52;
+          return TRACK_COORDINATES[calculatedIndex];
+        }
+        if (position < 56) {
+          return HOME_PATHS[color][position - 51];
+        }
+        return HOME_CENTERS[color];
+      }
+
+      function checkIsCoordinateSafe(coord) {
+        return SAFE_SPOT_COORDS.some(star => star.r === coord.r && star.c === coord.c);
+      }
+
+      // 3. ENGINE STATE VARIABLES
+      let state = {
+        players: {
+          green: { name: 'Sabz Builder', type: 'human', active: true, rollsSinceLastSix: 0, hasCaptured: false },
+          red: { name: 'Surkh Bot', type: 'computer', active: true, rollsSinceLastSix: 0, hasCaptured: false },
+          blue: { name: 'Neela Bot', type: 'computer', active: true, rollsSinceLastSix: 0, hasCaptured: false },
+          yellow: { name: 'Peela Bot', type: 'none', active: false, rollsSinceLastSix: 0, hasCaptured: false }
+        },
+        tokens: {
+          green: [{id: 0, position: -1}, {id: 1, position: -1}, {id: 2, position: -1}, {id: 3, position: -1}],
+          red: [{id: 0, position: -1}, {id: 1, position: -1}, {id: 2, position: -1}, {id: 3, position: -1}],
+          blue: [{id: 0, position: -1}, {id: 1, position: -1}, {id: 2, position: -1}, {id: 3, position: -1}],
+          yellow: [{id: 0, position: -1}, {id: 1, position: -1}, {id: 2, position: -1}, {id: 3, position: -1}]
+        },
+        currentPlayer: 'green',
+        turnOrder: ['green', 'red', 'blue'],
+        diceValue: 0,
+        hasRolled: false,
+        consecutiveSixes: 0,
+        winnerList: [],
+        gameStarted: false,
+        gameMode: 'quick', // quick = 1 node home wins, classic = 4 nodes home
+        auraVelocity: 115, // speed step timing
+        isAnimatingMove: false,
+        isRolling: false
+      };
+
+      let botTriggerTimeoutRef = null;
+
+      // 4. SETUP MODULE INTERFACES
+      document.getElementById('mode-quick-btn').addEventListener('click', () => {
+        state.gameMode = 'quick';
+        synth.playToggle();
+        document.getElementById('mode-quick-btn').className = "p-4 rounded-2xl border transition-all text-left relative cursor-pointer border-amber-400 bg-amber-500/5 text-white shadow-xl";
+        document.getElementById('mode-classic-btn').className = "p-4 rounded-2xl border transition-all text-left relative cursor-pointer border-slate-800 bg-slate-900/50 hover:bg-slate-800/40 text-slate-300";
+        document.getElementById('badge-quick').classList.remove('hidden');
+        document.getElementById('badge-classic').classList.add('hidden');
+        document.getElementById('commentary-mode-tag').innerText = "Quick Match Mode";
+      });
+
+      document.getElementById('mode-classic-btn').addEventListener('click', () => {
+        state.gameMode = 'classic';
+        synth.playToggle();
+        document.getElementById('mode-classic-btn').className = "p-4 rounded-2xl border transition-all text-left relative cursor-pointer border-amber-400 bg-amber-500/5 text-white shadow-xl";
+        document.getElementById('mode-quick-btn').className = "p-4 rounded-2xl border transition-all text-left relative cursor-pointer border-slate-800 bg-slate-900/50 hover:bg-slate-800/40 text-slate-300";
+        document.getElementById('badge-classic').classList.remove('hidden');
+        document.getElementById('badge-quick').classList.add('hidden');
+        document.getElementById('commentary-mode-tag').innerText = "Classic full Ludo";
+      });
+
+      function setPlayerType(color, type) {
+        state.players[color].type = type;
+        synth.playToggle();
+
+        // Update configuring button visual styles
+        const btns = ['human', 'computer', 'none'];
+        btns.forEach(b => {
+          const btnEl = document.getElementById(`btn-${color}-${b}`);
+          if (b === type) {
+            btnEl.className = "px-3 py-1 rounded-lg text-[11px] font-bold bg-amber-400 text-slate-950 transition-all shadow-md";
+          } else {
+            btnEl.className = "px-3 py-1 rounded-lg text-[11px] font-bold text-zinc-400 hover:text-white transition-all";
+          }
+        });
+
+        const nameInput = document.getElementById(`setup-name-${color}`);
+        if (type === 'none') {
+          nameInput.disabled = true;
+          nameInput.classList.add('opacity-40');
+        } else {
+          nameInput.disabled = false;
+          nameInput.classList.remove('opacity-40');
+        }
+      }
+
+      // 5. GRID GENERATOR COMPILER
+      const boardElement = document.getElementById('board-grid');
+      
+      function renderBoardFrame() {
+        boardElement.innerHTML = '';
+        
+        for (let r = 0; r < 15; r++) {
+          for (let c = 0; c < 15; c++) {
+            
+            // Check Base quadrants blocks
+            if (r < 6 && c < 6) continue;
+            if (r < 6 && c > 8) continue;
+            if (r > 8 && c < 6) continue;
+            if (r > 8 && c > 8) continue;
+            if (r >= 6 && r <= 8 && c >= 6 && c <= 8) continue; // inner victory triangulations
+
+            // Define custom background styling based on layout corridors (Elegant DARK Theme Board Pathways)
+            let cellBg = 'bg-slate-900 hover:bg-slate-800 border-slate-800/80 text-white';
+            let tileMeta = '';
+            let arrowSymbol = '';
+
+            // Check starting tiles
+            if (r === 6 && c === 1) {
+              cellBg = 'bg-emerald-950/80 border-emerald-500 text-emerald-300 shadow-inner z-10';
+              arrowSymbol = '👉';
+            } else if (r === 1 && c === 8) {
+              cellBg = 'bg-rose-950/80 border-rose-500 text-rose-300 shadow-inner z-10';
+              arrowSymbol = '👇';
+            } else if (r === 8 && c === 13) {
+              cellBg = 'bg-amber-950/80 border-amber-500 text-amber-300 shadow-inner z-10';
+              arrowSymbol = '👈';
+            } else if (r === 13 && c === 7) { 
+              // Wait, safe tracks layout check
+            } 
+            
+            // Check path checks
+            if (r === 7 && c >= 1 && c <= 5) {
+              cellBg = 'bg-emerald-950/80 border-emerald-500/50 text-white';
+            } else if (c === 7 && r >= 1 && r <= 5) {
+              cellBg = 'bg-rose-950/80 border-rose-500/50 text-white';
+            } else if (r === 7 && c >= 9 && c <= 13) {
+              cellBg = 'bg-amber-950/80 border-amber-500/50 text-white';
+            } else if (c === 7 && r >= 9 && r <= 13) {
+              cellBg = 'bg-sky-950/80 border-sky-500/50 text-white';
+            } else if (r === 13 && c === 6) {
+              // start cell for Blue
+              cellBg = 'bg-sky-950/80 border-sky-500 text-sky-300 shadow-inner z-10';
+              arrowSymbol = '👆';
+            } else {
+              // Stars safe spots cells checking
+              const isSafe = SAFE_SPOT_COORDS.some(st => st.r === r && st.c === c);
+              if (isSafe) {
+                cellBg = 'bg-amber-950/40 border-amber-500/50 text-amber-300 shadow-sm';
+                tileMeta = `<div class="absolute inset-0 flex items-center justify-center opacity-85 text-[10px] md:text-xs">⭐️</div>`;
+              }
+            }
+
+            const cellDiv = document.createElement('div');
+            cellDiv.id = `cell-${r}-${c}`;
+            cellDiv.style.gridRowStart = r + 1;
+            cellDiv.style.gridColumnStart = c + 1;
+            cellDiv.className = `border relative flex items-center justify-center aspect-square transition-all duration-200 select-none shadow-sm ${cellBg}`;
+            cellDiv.innerHTML = `${tileMeta}${arrowSymbol ? `<span class="opacity-45 text-[8px] md:text-xs select-none font-bold">${arrowSymbol}</span>` : ''}`;
+            
+            boardElement.appendChild(cellDiv);
+          }
+        }
+
+        // Dynamically insert 4 base quadrants spans inside CSS board-grid
+        const bases = [
+          { color: 'green', area: '1 / 1 / 7 / 7', label: '🟢 GREEN ROYAL' },
+          { color: 'red', area: '1 / 10 / 7 / 16', label: '🔴 RED ROYAL' },
+          { color: 'blue', area: '10 / 1 / 16 / 7', label: '🔵 BLUE ROYAL' },
+          { color: 'yellow', area: '10 / 10 / 16 / 16', label: '🟡 YELLOW ROYAL' }
+        ];
+
+        bases.forEach(b => {
+          const cfg = COLOR_STYLE_CONFIGS[b.color];
+          
+          const baseDiv = document.createElement('div');
+          baseDiv.style.gridArea = b.area;
+          baseDiv.className = `rounded-2xl p-2.5 md:p-3 flex flex-col justify-between relative border-4 border-zinc-950/15 overflow-hidden bg-gradient-to-tr ${cfg.gradientStr} shadow-md`;
+          
+          baseDiv.innerHTML = `
+            <div class="absolute inset-0 bg-white/5 pointer-events-none rounded-2xl"></div>
+            <div class="text-center z-10">
+              <span class="bg-black/25 text-[8px] md:text-[10px] text-white/95 font-bold uppercase tracking-wider px-2 py-0.5 rounded-full backdrop-blur-xs border border-white/10 shadow-sm inline-block">
+                ${b.label}
+              </span>
+            </div>
+            
+            <!-- Launch Yard Slots -->
+            <div class="flex-1 flex items-center justify-center z-10 m-0.5">
+              <div class="bg-slate-950/80 border border-slate-800/80 rounded-[20px] p-2 grid grid-cols-2 gap-2.5 w-full max-w-[108px] aspect-square items-center justify-center shadow-lg">
+                
+                <div id="base-yard-${b.color}-0" class="h-8 w-8 md:h-10 md:w-10 rounded-full bg-slate-900 border border-slate-800 flex items-center justify-center relative mx-auto shadow-inner"></div>
+                <div id="base-yard-${b.color}-1" class="h-8 w-8 md:h-10 md:w-10 rounded-full bg-slate-900 border border-slate-800 flex items-center justify-center relative mx-auto shadow-inner"></div>
+                <div id="base-yard-${b.color}-2" class="h-8 w-8 md:h-10 md:w-10 rounded-full bg-slate-900 border border-slate-800 flex items-center justify-center relative mx-auto shadow-inner"></div>
+                <div id="base-yard-${b.color}-3" class="h-8 w-8 md:h-10 md:w-10 rounded-full bg-slate-900 border border-slate-800 flex items-center justify-center relative mx-auto shadow-inner"></div>
+
+              </div>
+            </div>
+
+            <div class="text-center z-10 text-white/35 font-bold text-[7px] md:text-[9px] tracking-widest uppercase">
+              GULBERG STADIUM
+            </div>
+          `;
+
+          boardElement.appendChild(baseDiv);
+        });
+
+        // Generate Central intersection triangles (spans row 7-9, cols 7-9)
+        const centerDiv = document.createElement('div');
+        centerDiv.style.gridArea = '7 / 7 / 10 / 10';
+        centerDiv.className = 'relative bg-zinc-900 border-2 border-zinc-950/20 shadow-inner flex items-center justify-center overflow-hidden';
+        
+        centerDiv.innerHTML = `
+          <svg viewBox="0 0 100 100" class="w-full h-full select-none absolute inset-0">
+            <!-- Top triangle (Red) -->
+            <polygon points="0,0 100,0 50,50" fill="${COLOR_STYLE_CONFIGS.red.hex}" />
+            <!-- Right triangle (Yellow) -->
+            <polygon points="100,0 100,100 50,50" fill="${COLOR_STYLE_CONFIGS.yellow.hex}" />
+            <!-- Bottom triangle (Blue) -->
+            <polygon points="100,100 0,100 50,50" fill="${COLOR_STYLE_CONFIGS.blue.hex}" />
+            <!-- Left triangle (Green) -->
+            <polygon points="0,100 0,0 50,50" fill="${COLOR_STYLE_CONFIGS.green.hex}" />
+            
+            <line x1="0" y1="0" x2="100" y2="100" stroke="rgba(255,255,255,0.45)" stroke-width="1.8" />
+            <line x1="100" y1="0" x2="0" y2="100" stroke="rgba(255,255,255,0.45)" stroke-width="1.8" />
+          </svg>
+
+          <!-- Golden Medallion Crown -->
+          <div class="absolute h-9 w-9 md:h-11 md:w-11 rounded-full bg-gradient-to-b from-amber-300 via-yellow-400 to-amber-600 border-2 border-amber-100 flex items-center justify-center shadow-lg z-20">
+            <span class="text-amber-950 text-xs md:text-sm font-black animate-pulse">👑</span>
+          </div>
+
+          <!-- Dynamic Home Reach placement anchors -->
+          <div id="home-victory-anchor" class="absolute inset-0 z-30 flex flex-wrap gap-1 p-2 items-center justify-center pointer-events-none"></div>
+        `;
+
+        boardElement.appendChild(centerDiv);
+      }
+
+      // 6. REDRAW TOKENS RUNTIME PIPELINE
+      function redrawTokens() {
+        // Clear previous token rendering
+        document.querySelectorAll('.token-chip-element').forEach(el => el.remove());
+        document.getElementById('home-victory-anchor').innerHTML = '';
+
+        // Group cell tracking positions to prevent stacking overflows
+        const cellGroups = {};
+
+        const activeColors = Object.keys(state.players).filter(col => state.players[col].active);
+
+        activeColors.forEach(color => {
+          state.tokens[color].forEach(t => {
+            
+            // Reached goal centers! (Position 56)
+            if (t.position === 56) {
+              const winStamp = document.createElement('div');
+              winStamp.className = `token-chip-element h-5 w-5 md:h-6.5 md:w-6.5 rounded-lg text-[10px] md:text-xs font-bold border border-white/40 text-white flex items-center justify-center shadow-md animate-bounce ${COLOR_STYLE_CONFIGS[color].bg}`;
+              winStamp.innerText = '🏆';
+              document.getElementById('home-victory-anchor').appendChild(winStamp);
+              return;
+            }
+
+            // Waiting in base camp (-1)
+            if (t.position === -1) {
+              const yardId = `base-yard-${color}-${t.id}`;
+              const socket = document.getElementById(yardId);
+              if (socket) {
+                const tokenBtn = buildTokenElement(color, t.id);
+                socket.appendChild(tokenBtn);
+              }
+              return;
+            }
+
+            // Normal outer coordinates or corridors home path
+            const coord = calculateNodeCoordinates(color, t.position);
+            const cellKey = `${coord.r}_${coord.c}`;
+            
+            if (!cellGroups[cellKey]) {
+              cellGroups[cellKey] = [];
+            }
+            cellGroups[cellKey].push({ color, id: t.id });
+          });
+        });
+
+        // Loop dynamic grid coords to map overlaps
+        Object.keys(cellGroups).forEach(key => {
+          const [r, c] = key.split('_').map(Number);
+          const block = document.getElementById(`cell-${r}-${c}`);
+          if (block) {
+            const list = cellGroups[key];
+            const chipsWrapper = document.createElement('div');
+            
+            if (list.length > 1) {
+              chipsWrapper.className = `token-chip-element grid grid-cols-2 gap-0.5 w-full h-full p-0.5 items-center justify-center z-10`;
+              list.forEach(chip => {
+                const node = buildTokenElement(chip.color, chip.id, true);
+                chipsWrapper.appendChild(node);
+              });
+            } else {
+              chipsWrapper.className = `token-chip-element flex items-center justify-center w-full h-full p-0.5 z-10`;
+              const node = buildTokenElement(list[0].color, list[0].id, false);
+              chipsWrapper.appendChild(node);
+            }
+
+            block.appendChild(chipsWrapper);
+          }
+        });
+      }
+
+      function buildTokenElement(color, id, isStacked = false) {
+        const isPlayable = verifyIsTokenPlayable(color, id);
+        const cfg = COLOR_STYLE_CONFIGS[color];
+        
+        const btn = document.createElement('button');
+        btn.id = `interactive-token-${color}-${id}`;
+        
+        let diameterClass = isStacked ? 'h-4.5 w-4.5 md:h-5.5 md:w-5.5' : 'h-6.5 w-6.5 md:h-8 md:w-8';
+        btn.className = `token-chip-element rounded-full aspect-square border-2 relative flex items-center justify-center transition-transform hover:scale-110 active:scale-90 ${diameterClass}`;
+        
+        btn.style.borderColor = '#ffffff';
+        // Permanent beautiful neon aura glow on the dark tiles so they pop out exquisitely!
+        btn.style.boxShadow = `0 4px 10px rgba(0,0,0,0.55), inset 0 2px 4px rgba(255,255,255,0.7), 0 0 12px ${cfg.hex}`;
+
+        if (isPlayable) {
+          btn.classList.add('cursor-pointer', 'playable-glow');
+          btn.style.boxShadow = `0 0 16px 5px ${cfg.hex}, inset 0 2px 4px rgba(255,255,255,0.7), 0 4px 6px rgba(0,0,0,0.45)`;
+          btn.style.zIndex = '35';
+          
+          // Outer dynamic pulse ring
+          const pulse = document.createElement('span');
+          pulse.className = 'absolute -inset-2 rounded-full animate-ping opacity-85 bg-white pointer-events-none';
+          pulse.style.animationDuration = '1.3s';
+          btn.appendChild(pulse);
+        } else {
+          btn.className += " cursor-default pointer-events-none opacity-95";
+        }
+
+        const tokenGradients = {
+          green: 'radial-gradient(circle at 30% 30%, #a7f3d0 0%, #34d399 25%, #059669 65%, #022c22 100%)',
+          red: 'radial-gradient(circle at 30% 30%, #fecdd3 0%, #f43f5e 25%, #dc2626 65%, #4c0519 100%)',
+          blue: 'radial-gradient(circle at 30% 30%, #bae6fd 0%, #38bdf8 25%, #0284c7 65%, #09333f 100%)',
+          yellow: 'radial-gradient(circle at 30% 30%, #fef9c3 0%, #facc15 25%, #d97706 65%, #451a03 100%)'
+        };
+        btn.style.background = tokenGradients[color];
+        
+        // Inner white glare dot
+        const glare = document.createElement('div');
+        glare.className = 'h-1.5 w-1.5 rounded-full bg-white/40 absolute top-0.5 left-1 pointer-events-none';
+        btn.appendChild(glare);
+
+        // Core gold target center to indicate token id number
+        const core = document.createElement('div');
+        core.className = 'h-2 w-2 rounded-full bg-white/95 shadow-sm';
+        btn.appendChild(core);
+
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          executeTokenStepMovement(color, id);
+        });
+
+        return btn;
+      }
+
+      // Check current state variables if color can run token index
+      function verifyIsTokenPlayable(color, id) {
+        if (!state.gameStarted || state.isAnimatingMove || state.isRolling || !state.hasRolled) return false;
+        if (state.currentPlayer !== color) return false;
+
+        const pType = state.players[color].type;
+        if (pType !== 'human') return false; // Bots run on autonomous scheduler loops
+
+        const t = state.tokens[color][id];
+        const rolledResult = state.diceValue;
+
+        if (t.position === -1) {
+          return rolledResult === 6;
+        }
+
+        if (t.position === 56) return false;
+
+        // Custom Rule: bager got pite (capture) andar nahi ja sakta
+        if (t.position <= 50 && t.position + rolledResult > 50) {
+          if (!state.players[color].hasCaptured) {
+            return false;
+          }
+        }
+
+        return t.position + rolledResult <= 56;
+      }
+
+      // 7. CORE CORE CORE LOGICS & RULES
+      async function executeTokenStepMovement(color, tokenId) {
+        if (state.isAnimatingMove) return;
+        state.isAnimatingMove = true;
+
+        const initialTokenRef = state.tokens[color][tokenId];
+        const diceNum = state.diceValue;
+        const startPos = initialTokenRef.position;
+        const finalTargetPos = startPos === -1 ? 0 : startPos + diceNum;
+        
+        const stylePrefix = COLOR_STYLE_CONFIGS[color].urdu.toUpperCase();
+
+        if (startPos === -1 && diceNum === 6) {
+          synth.playUnlock();
+          pushLog(`🚀 ${stylePrefix} ka token base se azaad ho kar board pe enter ho gaya!`, color);
+          // Unlock immediately
+          state.tokens[color][tokenId].position = 0;
+          redrawTokens();
+          await delay(state.auraVelocity);
+        } else {
+          // Incrementally climb tracking corridors cell by cell
+          let stepClimber = startPos;
+          while (stepClimber < finalTargetPos) {
+            stepClimber++;
+            state.tokens[color][tokenId].position = stepClimber;
+            synth.playMove();
+            redrawTokens();
+            await delay(state.auraVelocity);
+          }
+        }
+
+        state.isAnimatingMove = false;
+        evaluateStateRulesPostMove(color, tokenId, finalTargetPos);
+      }
+
+      function evaluateStateRulesPostMove(color, tokenId, landingPos) {
+        const stylePrefix = COLOR_STYLE_CONFIGS[color].urdu.toUpperCase();
+        let rollVal = state.diceValue;
+        let getAnotherBaari = false;
+
+        // Rule 1: Piece gets inside center (56)
+        if (landingPos === 56) {
+          synth.playVictory();
+          pushLog(`👑 Shabaash! ${stylePrefix} ka piece ghar (Home) pohnch chuka he!`, color);
+          getAnotherBaari = true;
+
+          // Check Win position matching classic mode (all 4 inside) vs quick mode (1 inside)
+          let playerWonMatch = false;
+          const insideHomeCount = state.tokens[color].filter(t => t.position === 56).length;
+
+          if (state.gameMode === 'quick') {
+            playerWonMatch = true;
+          } else {
+            playerWonMatch = (insideHomeCount === 4);
+          }
+
+          if (playerWonMatch && !state.winnerList.includes(color)) {
+            state.winnerList.push(color);
+            pushLog(`🏆 KYA BAAT HE! ${stylePrefix} ne is match ka fatah taj apne naam kiya!`, color);
+            
+            // Check if match should end completely
+            const activeTeams = Object.keys(state.players).filter(col => state.players[col].active);
+            if (state.winnerList.length >= activeTeams.length - 1 || state.winnerList.length >= 1) {
+              // Finish completely and render podium screen overlay
+              setTimeout(() => {
+                showVictoryChampOverlay();
+              }, 1200);
+              return;
+            }
+          }
+        }
+
+        // Rule 2: Capture rival node on track
+        if (landingPos < 51 && landingPos >= 0) {
+          const targetCoord = calculateNodeCoordinates(color, landingPos);
+          const isStarSpot = checkIsCoordinateSafe(targetCoord);
+
+          if (!isStarSpot) {
+            // Locate enemies
+            const activeColors = Object.keys(state.players).filter(col => state.players[col].active);
+            activeColors.forEach(col => {
+              if (col === color) return;
+              state.tokens[col].forEach(tk => {
+                if (tk.position !== -1) {
+                  const rCoord = calculateNodeCoordinates(col, tk.position);
+                  if (rCoord.r === targetCoord.r && rCoord.c === targetCoord.c) {
+                    
+                    // Kill rival piece! Reset back to -1 Base शिविर
+                    state.tokens[col][tk.id].position = -1;
+                    synth.playCapture();
+                    
+                    const oppPrefix = COLOR_STYLE_CONFIGS[col].urdu.toUpperCase();
+                    pushLog(`⚔️ AREY WAH! ${stylePrefix} ne ${oppPrefix} ke token ko dhar liya! Wapis ghar bhej dia!`, color);
+                    
+                    if (!state.players[color].hasCaptured) {
+                      state.players[color].hasCaptured = true;
+                      pushLog(`🎯 MUBARAK! ${stylePrefix} ne pehli "pitti" kar li! Ab un ke saare gotiyaan ghar (Home stretch) ja sakein ge!`, color);
+                    }
+                    getAnotherBaari = true;
+                  }
+                }
+              });
+            });
+          }
+        }
+
+        // Check 6 rolled throws
+        if (rollVal === 6 && !getAnotherBaari) {
+          getAnotherBaari = true;
+        }
+
+        // Apply reward step or swap player
+        if (getAnotherBaari) {
+          pushLog(`🔄 Extra turn mila! ${stylePrefix} dobara dice roll karien ge.`, color);
+          resetDiceTurnStateOnly(false);
+          triggerAutoComputerBotsIfAny();
+        } else {
+          transitionTurnToNextPlayer();
+        }
+      }
+
+      function transitionTurnToNextPlayer() {
+        const activeTeams = Object.keys(state.players).filter(col => state.players[col].active);
+        
+        // Remove winners from rotation to keep match flowing
+        const activePlayingRotation = activeTeams.filter(c => !state.winnerList.includes(c));
+
+        if (activePlayingRotation.length <= 1) {
+          showVictoryChampOverlay();
+          return;
+        }
+
+        const currentTurnIdx = state.turnOrder.indexOf(state.currentPlayer);
+        let tracker = 1;
+        let foundNext = false;
+        let nextPlayerColor = state.currentPlayer;
+
+        while (tracker <= state.turnOrder.length) {
+          const tempCol = state.turnOrder[(currentTurnIdx + tracker) % state.turnOrder.length];
+          if (activePlayingRotation.includes(tempCol)) {
+            nextPlayerColor = tempCol;
+            foundNext = true;
+            break;
+          }
+          tracker++;
+        }
+
+        state.currentPlayer = nextPlayerColor;
+        resetDiceTurnStateOnly(true);
+
+        const upUrdu = COLOR_STYLE_CONFIGS[nextPlayerColor].urdu.toUpperCase();
+        pushLog(`👉 Turn tabdeel! Baari ab ${upUrdu} ki he. Chalo dosto!`, nextPlayerColor);
+
+        // Update indicators
+        updateControlHUDBar();
+        triggerAutoComputerBotsIfAny();
+      }
+
+      function resetDiceTurnStateOnly(completeReset = true) {
+        state.diceValue = 0;
+        state.hasRolled = false;
+        if (completeReset) {
+          state.consecutiveSixes = 0;
+        }
+        
+        // 3D face set back
+        const cube = document.getElementById('dice-cube');
+        cube.style.transform = 'rotateX(0deg) rotateY(0deg)';
+
+        updateControlHUDBar();
+      }
+
+      function updateControlHUDBar() {
+        const cur = state.currentPlayer;
+        const cfg = COLOR_STYLE_CONFIGS[cur];
+        const pInfo = state.players[cur];
+
+        const badge = document.getElementById('active-player-token-badge');
+        badge.className = `h-14 w-14 rounded-2xl bg-gradient-to-tr ${cfg.gradientStr} border-2 border-white/20 flex flex-col items-center justify-center text-white font-black text-lg shadow-lg transition-all duration-300`;
+        badge.innerText = cur[0].toUpperCase();
+
+        document.getElementById('active-player-name').innerText = pInfo.name;
+        
+        const killBadge = document.getElementById('active-player-kill-badge');
+        if (killBadge) {
+          if (pInfo.hasCaptured) {
+            killBadge.className = "text-[9px] px-1.5 py-0.5 rounded font-extrabold uppercase bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-mono tracking-wider";
+            killBadge.innerHTML = "⚔️ Goti Piti Hui ✅";
+          } else {
+            killBadge.className = "text-[9px] px-1.5 py-0.5 rounded font-extrabold uppercase bg-rose-500/15 text-rose-400 border border-rose-500/30 font-mono tracking-wider animate-pulse";
+            killBadge.innerHTML = "🩸 Goti Nahi Piti 🚫";
+          }
+        }
+        
+        const typeBadge = document.getElementById('active-player-type-label');
+        if (pInfo.type === 'human') {
+          typeBadge.innerHTML = '🟢 Human Player';
+        } else {
+          typeBadge.innerHTML = '🤖 Smart Computer AI';
+        }
+
+        // Dynamic player-themed 3D Dice faces colors
+        const diceFaces = document.querySelectorAll('.cube-face');
+        diceFaces.forEach(face => {
+          face.classList.remove(
+            'from-emerald-500', 'to-emerald-700',
+            'from-rose-500', 'to-rose-700',
+            'from-sky-500', 'to-sky-700',
+            'from-amber-400', 'to-amber-600',
+            'yellow-face'
+          );
+          if (cur === 'green') {
+            face.classList.add('from-emerald-500', 'to-emerald-700');
+          } else if (cur === 'red') {
+            face.classList.add('from-rose-500', 'to-rose-700');
+          } else if (cur === 'blue') {
+            face.classList.add('from-sky-500', 'to-sky-700');
+          } else if (cur === 'yellow') {
+            face.classList.add('from-amber-400', 'to-amber-600', 'yellow-face');
+          }
+        });
+
+        // Glow outer dice container ring if human turn
+        const triggerGlow = document.getElementById('dice-glow-ring');
+        const rollInstruct = document.getElementById('roll-instruction-label');
+        
+        if (pInfo.type === 'human' && !state.hasRolled && !state.isRolling) {
+          triggerGlow.className = `absolute -inset-2.5 rounded-2xl opacity-75 blur-md animate-pulse bg-${cur === 'yellow' ? 'amber' : cur === 'green' ? 'emerald' : cur === 'red' ? 'rose' : 'sky'}-500/35`;
+          rollInstruct.innerText = '🎯 Roll Karo';
+          rollInstruct.className = "mt-2 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-50/10 text-emerald-400 border border-emerald-500/20 shadow-sm animate-bounce";
+        } else {
+          triggerGlow.className = 'hidden';
+          rollInstruct.innerText = 'Bro, Sabr Karo';
+          rollInstruct.className = "mt-2 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-zinc-800/20 text-zinc-400 border border-transparent";
+        }
+      }
+
+      // 8. COMMENTARY LOGGER WORKSPACE TERMINAL
+      function pushLog(text, color = null) {
+        const consoleLogs = document.getElementById('commentary-logs-terminal');
+        const now = new Date();
+        const stampStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+        const row = document.createElement('div');
+        row.className = "text-xs flex items-start gap-2 leading-relaxed transition-all duration-200 animate-slide-in";
+        
+        let customColorClass = 'text-slate-300';
+        if (text.includes('⚔️')) {
+          customColorClass = 'text-rose-400 font-bold bg-rose-500/5 px-2 py-1.5 rounded-lg border border-rose-500/10 flex items-center gap-1.5';
+        } else if (text.includes('👑') || text.includes('🏆')) {
+          customColorClass = 'text-amber-400 font-bold bg-amber-500/5 px-2 py-1.5 rounded-lg border border-amber-500/15 flex items-center gap-1.5';
+        } else if (text.includes('👉')) {
+          customColorClass = 'text-amber-100 font-semibold';
+        }
+
+        row.innerHTML = `
+          <span class="text-[9px] font-mono text-emerald-400/50 mt-0.5 select-none shrink-0">[${stampStr}]</span>
+          <div class="flex-grow ${customColorClass}">${text}</div>
+        `;
+
+        consoleLogs.appendChild(row);
+        consoleLogs.scrollTop = consoleLogs.scrollHeight;
+      }
+
+      function delay(ms) {
+        return new Promise(resolve => setTimeout(resolve, ms));
+      }
+
+      // 9. DICE ACTION TRIGGER ENGINE
+      function userTriggerRoll() {
+        if (!state.gameStarted || state.isRolling || state.hasRolled || state.isAnimatingMove) return;
+        
+        const pType = state.players[state.currentPlayer].type;
+        if (pType !== 'human') return; // computer plays automatically
+
+        executeDiceRollCycle();
+      }
+
+      function executeDiceRollCycle() {
+        state.isRolling = true;
+        synth.playRoll();
+
+        const cube = document.getElementById('dice-cube');
+        
+        // Throw 3D spin visuals
+        cube.style.transform = `rotateX(${360 + Math.random() * 720}deg) rotateY(${360 + Math.random() * 720}deg) rotateZ(${Math.random() * 360}deg)`;
+
+        setTimeout(() => {
+          const playerState = state.players[state.currentPlayer];
+          if (!playerState.hasOwnProperty('rollsSinceLastSix')) {
+            playerState.rollsSinceLastSix = 0;
+          }
+
+          let rolledVal;
+          let isGuaranteedSix = false;
+          if (playerState.rollsSinceLastSix >= 5) {
+            rolledVal = 6;
+            playerState.rollsSinceLastSix = 0; // reset
+            isGuaranteedSix = true;
+          } else {
+            rolledVal = Math.floor(Math.random() * 6) + 1;
+            if (rolledVal === 6) {
+              playerState.rollsSinceLastSix = 0;
+            } else {
+              playerState.rollsSinceLastSix++;
+            }
+          }
+
+          state.diceValue = rolledVal;
+          state.isRolling = false;
+          state.hasRolled = true;
+
+          synth.playResult();
+
+          // Settle cube faces rotation neatly
+          const faceRotations = {
+            1: 'rotateX(0deg) rotateY(0deg)',
+            2: 'rotateY(-90deg)',
+            3: 'rotateY(-180deg)',
+            4: 'rotateY(90deg)',
+            5: 'rotateX(-90deg)',
+            6: 'rotateX(90deg)'
+          };
+          cube.style.transform = faceRotations[rolledVal];
+
+          const urduPrefix = COLOR_STYLE_CONFIGS[state.currentPlayer].urdu.toUpperCase();
+          let nextConsecutiveSixes = rolledVal === 6 ? state.consecutiveSixes + 1 : 0;
+          state.consecutiveSixes = nextConsecutiveSixes;
+
+          if (nextConsecutiveSixes === 3) {
+            pushLog(`⚠️ Oho! ${urduPrefix} ke lagaataar teen 6s aane par turn cancel ho gayi!`);
+            transitionTurnToNextPlayer();
+            return;
+          }
+
+          if (isGuaranteedSix) {
+            pushLog(`🔥 Mubarak! 5 baar bina 6 ke baad, guaranteed "6" aa gaya! (Sardar-e-Chaal)`);
+          } else {
+            pushLog(`🎲 Ludo Dice Rolled: ${urduPrefix} ne ${rolledVal} phenka! ${rolledVal === 6 ? 'Double roll!' : `(Streak bina 6 ke: ${playerState.rollsSinceLastSix}/5)`}`);
+          }
+
+          // Evaluate choices playable for turn
+          const options = computePlayableTokensIdsList(state.currentPlayer, rolledVal);
+          
+          if (options.length === 0) {
+            // Cannot play any pieces. Automatic pass turn on timer
+            setTimeout(() => {
+              pushLog(`🔒 Afsos! ${urduPrefix} ke paas koi valid chaal nahi! Turn pass ho rahi he.`);
+              transitionTurnToNextPlayer();
+            }, 1200);
+          } else {
+            redrawTokens(); // Redraw highlighting playable node glowings immediately!
+          }
+
+        }, 650);
+      }
+
+      function computePlayableTokensIdsList(color, rolledDiceNum) {
+        const list = [];
+        state.tokens[color].forEach(t => {
+          if (t.position === -1) {
+            if (rolledDiceNum === 6) list.push(t.id);
+          } else if (t.position !== 56) {
+            // Custom Rule: bager got pite (capture) andar nahi ja sakta
+            if (t.position <= 50 && t.position + rolledDiceNum > 50) {
+              if (!state.players[color].hasCaptured) {
+                return;
+              }
+            }
+            if (t.position + rolledDiceNum <= 56) {
+              list.push(t.id);
+            }
+          }
+        });
+        return list;
+      }
+
+      // 10. COMPUTER SMART AI AUTONOMOUS BRAIN
+      function triggerAutoComputerBotsIfAny() {
+        if (!state.gameStarted || state.isAnimatingMove || state.winnerList.length >= state.turnOrder.length) return;
+
+        const curInfo = state.players[state.currentPlayer];
+        if (curInfo.type !== 'computer') return; // Human turn, let user roll
+
+        if (botTriggerTimeoutRef) clearTimeout(botTriggerTimeoutRef);
+
+        botTriggerTimeoutRef = setTimeout(() => {
+          
+          // Phase A: Roll Cube automatically
+          if (!state.hasRolled && !state.isRolling) {
+            botAutomationTriggerRoll();
+          }
+
+        }, 1250);
+      }
+
+      function botAutomationTriggerRoll() {
+        state.isRolling = true;
+        synth.playRoll();
+        
+        const cube = document.getElementById('dice-cube');
+        cube.style.transform = `rotateX(${360 + Math.random() * 720}deg) rotateY(${360 + Math.random() * 720}deg)`;
+
+        setTimeout(() => {
+          const playerState = state.players[state.currentPlayer];
+          if (!playerState.hasOwnProperty('rollsSinceLastSix')) {
+            playerState.rollsSinceLastSix = 0;
+          }
+
+          let rolledVal;
+          let isGuaranteedSix = false;
+          if (playerState.rollsSinceLastSix >= 5) {
+            rolledVal = 6;
+            playerState.rollsSinceLastSix = 0; // reset
+            isGuaranteedSix = true;
+          } else {
+            rolledVal = Math.floor(Math.random() * 6) + 1;
+            if (rolledVal === 6) {
+              playerState.rollsSinceLastSix = 0;
+            } else {
+              playerState.rollsSinceLastSix++;
+            }
+          }
+          
+          state.diceValue = rolledVal;
+          state.isRolling = false;
+          state.hasRolled = true;
+
+          synth.playResult();
+
+          const faceRotations = {
+            1: 'rotateX(0deg) rotateY(0deg)',
+            2: 'rotateY(-90deg)',
+            3: 'rotateY(-180deg)',
+            4: 'rotateY(90deg)',
+            5: 'rotateX(-90deg)',
+            6: 'rotateX(90deg)'
+          };
+          cube.style.transform = faceRotations[rolledVal];
+
+          const urduPrefix = COLOR_STYLE_CONFIGS[state.currentPlayer].urdu.toUpperCase();
+          
+          let nextSixes = rolledVal === 6 ? state.consecutiveSixes + 1 : 0;
+          state.consecutiveSixes = nextSixes;
+
+          if (nextSixes === 3) {
+            pushLog(`⚠️ Oho! CPU ${urduPrefix} ke lagaataar teen 6s! Baari radd ho gai.`);
+            transitionTurnToNextPlayer();
+            return;
+          }
+
+          if (isGuaranteedSix) {
+            pushLog(`🔥 AI Mubarak! 5 baar bina 6 ke baad guaranteed "6" aa gaya! (Zehreeli Chaal)`);
+          } else {
+            pushLog(`🎲 Smart AI: ${urduPrefix} AI ne ${rolledVal} phenka! (Streak bina 6 ke: ${playerState.rollsSinceLastSix}/5)`);
+          }
+
+          // Schedule choice select phase after small visual buffer
+          setTimeout(() => {
+            const botOptions = computePlayableTokensIdsList(state.currentPlayer, rolledVal);
+
+            if (botOptions.length === 0) {
+              pushLog(`🔒 AI Bot ke paas koi valid option nahi. Baari tabdeel!`);
+              transitionTurnToNextPlayer();
+            } else {
+              // Execute heuristics chooser
+              const chosenId = chooseBestHeuristicsBotMove(state.currentPlayer, botOptions, rolledVal);
+              executeTokenStepMovement(state.currentPlayer, chosenId);
+            }
+          }, 1100);
+
+        }, 650);
+      }
+
+      // Brain heuristics selector
+      function chooseBestHeuristicsBotMove(color, eligibleIds, rolledNum) {
+        let bestTokenId = eligibleIds[0];
+        let maximumScore = -9999;
+
+        eligibleIds.forEach(id => {
+          const token = state.tokens[color][id];
+          let itemScore = 0;
+
+          // Rule A: Reach exact victory goal (56)
+          if (token.position !== -1 && token.position + rolledNum === 56) {
+            itemScore += 5000;
+          }
+
+          // Rule B: Cutting opponent checking
+          if (token.position !== -1) {
+            const nextLandingPos = token.position + rolledNum;
+            if (nextLandingPos < 51) {
+              const targetCoordinate = calculateNodeCoordinates(color, nextLandingPos);
+              const isCellSafe = checkIsCoordinateSafe(targetCoordinate);
+
+              if (!isCellSafe) {
+                // Count enemies on exact block coordinates
+                const opponents = getRivalsPresenceCountOnCoord(color, targetCoordinate);
+                if (opponents > 0) {
+                  itemScore += 3500;
+                }
+              }
+            }
+          }
+
+          // Rule C: Launch piece on 6
+          if (token.position === -1 && rolledNum === 6) {
+            itemScore += 2500;
+          }
+
+          // Rule D: Enter safe corridor path
+          if (token.position !== -1) {
+            const nextLandingPos = token.position + rolledNum;
+            if (nextLandingPos >= 51 && nextLandingPos <= 55) {
+              itemScore += 350;
+            }
+            // Land on safe Star spot
+            const coord = calculateNodeCoordinates(color, nextLandingPos);
+            if (checkIsCoordinateSafe(coord)) {
+              itemScore += 200;
+            }
+          }
+
+          // Rule E: Push piece that is far ahead to complete
+          if (token.position !== -1) {
+            itemScore += token.position * 2.2;
+          }
+
+          if (itemScore > maximumScore) {
+            maximumScore = itemScore;
+            bestTokenId = id;
+          }
+        });
+
+        return bestTokenId;
+      }
+
+      function getRivalsPresenceCountOnCoord(selfColor, coord) {
+        let cnt = 0;
+        const colors = ['green', 'red', 'blue', 'yellow'];
+        colors.forEach(col => {
+          if (col === selfColor) return;
+          state.tokens[col].forEach(t => {
+            if (t.position !== -1) {
+              const rC = calculateNodeCoordinates(col, t.position);
+              if (rC.r === coord.r && rC.c === coord.c) cnt++;
+            }
+          });
+        });
+        return cnt;
+      }
+
+      // 11. START CAMPAIGN CONTROLLER
+      document.getElementById('btn-start-game').addEventListener('click', () => {
+        // Collect active configurations
+        const configuredTeamsList = [];
+        const colors = ['green', 'red', 'blue', 'yellow'];
+        
+        colors.forEach(col => {
+          const type = state.players[col].type;
+          state.players[col].active = (type !== 'none');
+          state.players[col].rollsSinceLastSix = 0;
+          state.players[col].hasCaptured = false;
+          
+          // Sync names
+          const inputName = document.getElementById(`setup-name-${col}`).value.trim();
+          if (inputName) {
+            state.players[col].name = inputName;
+          }
+
+          if (state.players[col].active) {
+            configuredTeamsList.push(col);
+          }
+        });
+
+        if (configuredTeamsList.length < 2) {
+          alert('Kab-tak akele khelen ge? Khel ke liye sab-se kam 2 Team colors chunhein!');
+          return;
+        }
+
+        // Initialize board UI
+        renderBoardFrame();
+        
+        state.gameStarted = true;
+        state.turnOrder = configuredTeamsList;
+        state.currentPlayer = configuredTeamsList[0];
+        
+        // Switch screens panels
+        document.getElementById('setup-panel').classList.add('hidden');
+        document.getElementById('game-workspace').classList.remove('hidden');
+        document.getElementById('action-reset-match').classList.remove('hidden');
+
+        // Commentary label info
+        const formatUrdu = COLOR_STYLE_CONFIGS[state.currentPlayer].urdu.toUpperCase();
+        pushLog(`👑 Maidaan Saja Diya Gaya! Ludo match shuru. Pehli baari ${formatUrdu} Group ki he!`);
+        
+        synth.playUnlock();
+        
+        updateControlHUDBar();
+        redrawTokens();
+        
+        triggerAutoComputerBotsIfAny();
+      });
+
+      function changeVelocity(ms) {
+        state.auraVelocity = ms;
+        synth.playToggle();
+        
+        document.getElementById('btn-velocity-fast').className = (ms === 40) ? "px-2.5 py-1 text-[10px] rounded cursor-pointer bg-amber-400 text-slate-950 font-bold" : "px-2.5 py-1 text-[10px] rounded cursor-pointer bg-slate-800 font-bold";
+        document.getElementById('btn-velocity-normal').className = (ms === 115) ? "px-2.5 py-1 text-[10px] rounded cursor-pointer bg-amber-400 text-slate-950 font-bold" : "px-2.5 py-1 text-[10px] rounded cursor-pointer bg-slate-800 font-bold";
+      }
+
+      function showVictoryChampOverlay() {
+        if (botTriggerTimeoutRef) clearTimeout(botTriggerTimeoutRef);
+        
+        const winner = state.winnerList[0] || state.currentPlayer;
+        const cfg = COLOR_STYLE_CONFIGS[winner];
+        
+        document.getElementById('overlay-champion-color-urdu').innerText = cfg.urdu.toUpperCase();
+        document.getElementById('overlay-champion-color-urdu').className = `font-black border-b border-dashed border-white uppercase text-${winner === 'yellow' ? 'amber' : winner}-400`;
+
+        // Render positions podium statistics
+        const standingsListEl = document.getElementById('standings-board');
+        standingsListEl.innerHTML = '';
+
+        state.winnerList.forEach((col, rank) => {
+          const upColStyle = COLOR_STYLE_CONFIGS[col];
+          const isWinner = (rank === 0);
+          
+          const posRow = document.createElement('div');
+          posRow.className = "flex items-center justify-between py-2 px-3 rounded-xl bg-zinc-950/70 border border-zinc-800";
+          posRow.innerHTML = `
+            <div class="flex items-center gap-2.5">
+              <div class="h-6.5 w-6.5 rounded-lg flex items-center justify-center text-xs font-black text-slate-950 bg-amber-400">
+                #${rank + 1}
+              </div>
+              <span class="font-bold text-white capitalize">${state.players[col].name} (${upColStyle.urdu})</span>
+            </div>
+            <span class="text-xs font-bold text-amber-400">${isWinner ? '🏆 Champion' : 'Qualified'}</span>
+          `;
+          standingsListEl.appendChild(posRow);
+        });
+
+        // Toggle screen modal overlay
+        document.getElementById('winner-champion-overlay').classList.remove('hidden');
+      }
+
+      function restartEntireMatch() {
+        if (botTriggerTimeoutRef) clearTimeout(botTriggerTimeoutRef);
+        synth.playToggle();
+
+        // Hard reset positions
+        const listColors = ['green', 'red', 'blue', 'yellow'];
+        listColors.forEach(col => {
+          state.tokens[col] = [
+            {id: 0, position: -1},
+            {id: 1, position: -1},
+            {id: 2, position: -1},
+            {id: 3, position: -1}
+          ];
+          if (state.players[col]) {
+            state.players[col].rollsSinceLastSix = 0;
+            state.players[col].hasCaptured = false;
+          }
+        });
+
+        state.winnerList = [];
+        state.gameStarted = false;
+        state.isRolling = false;
+        state.isAnimatingMove = false;
+        
+        resetDiceTurnStateOnly(true);
+
+        // Terminate logs
+        document.getElementById('commentary-logs-terminal').innerHTML = '';
+
+        // Switch panels screens
+        document.getElementById('winner-champion-overlay').classList.add('hidden');
+        document.getElementById('game-workspace').classList.add('hidden');
+        document.getElementById('action-reset-match').classList.add('hidden');
+        document.getElementById('setup-panel').classList.remove('hidden');
+      }
+
+      // Fullscreen actions listener orchestration
+      const fullscreenBtn = document.getElementById('fullscreen-toggle-btn');
+      const enterSvg = document.getElementById('fullscreen-enter-svg');
+      const exitSvg = document.getElementById('fullscreen-exit-svg');
+
+      if (fullscreenBtn) {
+        fullscreenBtn.addEventListener('click', () => {
+          synth.playToggle();
+          if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen().then(() => {
+              enterSvg.classList.add('hidden');
+              exitSvg.classList.remove('hidden');
+            }).catch(err => {
+              console.error("Error enabling fullscreen:", err);
+            });
+          } else {
+            document.exitFullscreen().then(() => {
+              enterSvg.classList.remove('hidden');
+              exitSvg.classList.add('hidden');
+            }).catch(err => {
+              console.error("Error exiting fullscreen:", err);
+            });
+          }
+        });
+
+        document.addEventListener('fullscreenchange', () => {
+          if (document.fullscreenElement) {
+            enterSvg.classList.add('hidden');
+            exitSvg.classList.remove('hidden');
+          } else {
+            enterSvg.classList.remove('hidden');
+            exitSvg.classList.add('hidden');
+          }
+        });
+      }
+
+      document.getElementById('action-reset-match').addEventListener('click', restartEntireMatch);
+    </script>
+  </body>
+</html>
